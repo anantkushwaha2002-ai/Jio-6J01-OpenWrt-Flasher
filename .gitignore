@@ -1,0 +1,8 @@
+# Windows / Router backups & logs (never upload backups or pycache)
+backups/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
