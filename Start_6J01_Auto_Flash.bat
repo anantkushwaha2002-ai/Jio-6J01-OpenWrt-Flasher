@@ -4,24 +4,28 @@ chcp 65001 >nul
 cd /d "%~dp0"
 title JioRouter 6J01 Series (JIDU6201 / 6401 / 6601 / 6701) - 1-Click OpenWrt Auto Flasher
 
+set "PY_CMD="
+call :FIND_PYTHON
+if defined PY_CMD call :ENABLE_COLORS
+
 echo.
-echo =====================================================================
-echo   JioRouter 6J01 Series - 1-Click OpenWrt Auto Flasher (Windows)
-echo   Supported Models: JIDU6201 / JIDU6401 / JIDU6601 / JIDU6701 (MT7986A)
-echo =====================================================================
-echo   Automatic Steps (Zero Manual Commands Until Permanent Flash):
-echo     [0/4] Auto-Check ^& Install Dependencies (Python 3, pip pkgs, OpenSSH)
-echo     [1/4] Unlock Root SSH on Stock Jio Router (192.168.31.1)
-echo     [2/4] Verify 'ubi2' ^& Backup all MTD partitions into backups\
-echo     [3/4] Verify SHA-256 ^& Flash Factory UBI to ubi2 + Reboot
-echo     [4/4] Wait for OpenWrt RAM boot (192.168.1.1) ^& open Flash page
-echo =====================================================================
+echo !C_CY!=====================================================================!C_RS!
+echo   !C_WH!JioRouter 6J01 Series - 1-Click OpenWrt Auto Flasher ^(Windows^)!C_RS!
+echo   !C_YL!Supported Models: JIDU6201 / JIDU6401 / JIDU6601 / JIDU6701 ^(MT7986A^)!C_RS!
+echo !C_CY!=====================================================================!C_RS!
+echo   Smart Auto Flow ^(Supports Old R2.0.19.0 + Medium Stock Versions^):
+echo     !C_GR![0/4]!C_RS! Auto-Check ^& Install Dependencies ^(Python 3, pip pkgs, OpenSSH^)
+echo     !C_GR![1/4]!C_RS! Smart 3-Route SSH Unlock ^(DoS API / Guest API / Breeze^)
+echo     !C_GR![2/4]!C_RS! Verify '6J01' + 'ubi2' ^& Backup all MTD partitions
+echo     !C_GR![3/4]!C_RS! Verify SHA-256 ^& Flash Factory UBI to ubi2 + Reboot
+echo     !C_GR![4/4]!C_RS! Wait for OpenWrt RAM boot ^(192.168.1.1^) ^& open Flash page
+echo !C_CY!=====================================================================!C_RS!
 echo.
 
 :: -------------------------------------------------------------
 :: Step 0/4: Pre-flight Files, Tools & Python Dependency Setup
 :: -------------------------------------------------------------
-echo [Step 0/4] Checking required files and Windows dependencies...
+echo !C_CY![Step 0/4] Checking required files and Windows dependencies...!C_RS!
 if not exist "plink.exe" ( echo [-] Error: plink.exe missing! & pause & exit /b 1 )
 if not exist "maxshell_daddy.py" ( echo [-] Error: maxshell_daddy.py missing! & pause & exit /b 1 )
 if not exist "flash_6j01_firmware.sh" ( echo [-] Error: flash_6j01_firmware.sh missing! & pause & exit /b 1 )
@@ -64,8 +68,6 @@ if !SYSUP_COUNT! EQU 0 (
     echo     You will need *jidu6j01-squashfs-sysupgrade.bin for the final LuCI flash step.
 )
 
-set "PY_CMD="
-call :FIND_PYTHON
 if not defined PY_CMD (
     where winget >nul 2>&1
     if errorlevel 1 (
@@ -83,41 +85,42 @@ if not defined PY_CMD (
     )
     for /f "delims=" %%P in ('where python 2^>nul') do set "PATH=%%~dpP;%PATH%"
     call :FIND_PYTHON
+    if defined PY_CMD call :ENABLE_COLORS
 )
 if not defined PY_CMD (
     echo [-] ERROR: Python 3 installed but python.exe not found yet. Close and re-run this script.
     pause
     exit /b 1
 )
-for /f "delims=" %%V in ('"!PY_CMD!" -B --version 2^>^&1') do echo [+] Python Ready     : %%V ^(!PY_CMD!^)
+for /f "delims=" %%V in ('"!PY_CMD!" -B --version 2^>^&1') do echo !C_GR![+]!C_RS! Python Ready     : %%V ^(!PY_CMD!^)
 
-"!PY_CMD!" -B -c "import requests, readline" >nul 2>&1
+"!PY_CMD!" -B -c "import requests, readline, cryptography" >nul 2>&1
 if errorlevel 1 (
-    echo [*] Installing required Python packages ^(requests, pyreadline3^)...
+    echo !C_YL![*] Installing required Python packages ^(requests, pyreadline3, cryptography^)...!C_RS!
     "!PY_CMD!" -B -m pip --version >nul 2>&1
     if errorlevel 1 "!PY_CMD!" -B -m ensurepip --upgrade >nul 2>&1
-    "!PY_CMD!" -B -m pip install --default-timeout=60 requests pyreadline3
+    "!PY_CMD!" -B -m pip install --default-timeout=60 requests pyreadline3 cryptography
     if errorlevel 1 (
-        echo [-] ERROR: Could not install requests/pyreadline3. Ensure internet connection and retry.
+        echo !C_RD![-] ERROR: Could not install Python packages. Ensure internet connection and retry.!C_RS!
         pause
         exit /b 1
     )
-    "!PY_CMD!" -B -c "import requests, readline" >nul 2>&1
+    "!PY_CMD!" -B -c "import requests, readline, cryptography" >nul 2>&1
     if errorlevel 1 (
-        echo [-] ERROR: Python packages still failing to import after install.
+        echo !C_RD![-] ERROR: Python packages still failing to import after install.!C_RS!
         pause
         exit /b 1
     )
 )
-echo [+] Dependencies Ready: Python packages ^(requests, pyreadline3^), scp.exe, plink.exe
-echo [+] Factory RAM Image : !DIY_FW!
-if defined SYSUP_BIN echo [+] Permanent Image   : !SYSUP_BIN!
+echo !C_GR![+]!C_RS! Dependencies Ready: Python ^(requests, pyreadline3, cryptography^), scp.exe, plink.exe
+echo !C_GR![+]!C_RS! Factory RAM Image : !C_WH!!DIY_FW!!C_RS!
+if defined SYSUP_BIN echo !C_GR![+]!C_RS! Permanent Image   : !SYSUP_BIN!
 echo.
 
 :: -------------------------------------------------------------
 :: Step 1/4: Check Jio router reachability & Unlock Root SSH
 :: -------------------------------------------------------------
-echo [Step 1/4] Checking Jio 6J01 Router reachability (192.168.31.1)...
+echo !C_CY![Step 1/4] Checking Jio 6J01 Router reachability ^(192.168.31.1^)...!C_RS!
 set "SSH_ALREADY_OK=0"
 set "SSH_PORT_OPEN=0"
 set "WEB_PORT_OPEN=0"
@@ -173,19 +176,20 @@ if /i not "!START_ANS!"=="Y" (
 if "!SSH_ALREADY_OK!"=="1" goto :START_BACKUP
 
 echo.
-echo [Step 1/4] Unlocking & verifying Root SSH on 192.168.31.1...
+echo !C_CY![Step 1/4] Unlocking ^& verifying Root SSH on 192.168.31.1...!C_RS!
 if "!WEB_PORT_OPEN!"=="1" (
-    "!PY_CMD!" -B maxshell_daddy.py "admin:!ADMIN_PASS!@192.168.31.1" -ssh
-    if errorlevel 1 (
-        echo.
-        echo [-] ERROR: maxshell_daddy.py failed!
-        echo     1. Verify Jio admin password ^(default: Admin@2002^).
-        echo     2. If stock firmware is R3.2.3 or newer, WCGI exploit is patched;
-        echo        use 3.3V USB-to-TTL UART method instead ^(see README.md^).
+    "!PY_CMD!" -B maxshell_daddy.py "admin:!ADMIN_PASS!@192.168.31.1" -auto --series 6J01
+    if errorlevel 2 (
+        echo !C_RD![-] ERROR: Wrong router series connected! Aborted safely.!C_RS!
         pause
         exit /b 1
     )
-    echo [*] Waiting for Dropbear SSH server on port 22...
+    if errorlevel 1 (
+        echo !C_RD![-] ERROR: Auto SSH unlock failed! Verify password ^(Admin@2002^) or firmware R3.2.3+ UART.!C_RS!
+        pause
+        exit /b 1
+    )
+    echo !C_CY![*] Waiting for Dropbear SSH server on port 22...!C_RS!
     set "SSH_PORT_READY=0"
     for /L %%S in (1,1,6) do (
         if "!SSH_PORT_READY!"=="0" (
@@ -200,9 +204,17 @@ echo y | plink.exe -ssh root@192.168.31.1 "exit" >nul 2>&1
 set "SSH_OK="
 for /f "delims=" %%T in ('plink.exe -ssh -batch root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do if "%%T"=="DIY_SSH_OK" set "SSH_OK=1"
 if not defined SSH_OK (
+    echo y | plink.exe -ssh -pw "Admin@2002" root@192.168.31.1 "exit" >nul 2>&1
+    for /f "delims=" %%T in ('plink.exe -ssh -batch -pw "Admin@2002" root@192.168.31.1 "echo DIY_SSH_OK" 2^>nul') do if "%%T"=="DIY_SSH_OK" (
+        set "SSH_OK=1"
+        set "DIY_PASS=Admin@2002"
+        set "SSH_AUTH=-pw "Admin@2002""
+    )
+)
+if not defined SSH_OK (
     echo.
     set "DIY_PASS="
-    set /p DIY_PASS="[!] Blank-password SSH failed. Enter root SSH password if set (else press ENTER to abort): "
+    set /p DIY_PASS="!C_YL![!] Enter root SSH password if custom (else press ENTER to abort): !C_RS!"
     if defined DIY_PASS (
         set "SSH_AUTH=-pw "!DIY_PASS!""
         echo y | plink.exe -ssh !SSH_AUTH! root@192.168.31.1 "exit" >nul 2>&1
@@ -210,11 +222,11 @@ if not defined SSH_OK (
     )
 )
 if not defined SSH_OK (
-    echo [-] ERROR: Root SSH verification failed! Check password or R3.2.3+ UART fallback.
+    echo !C_RD![-] ERROR: Root SSH verification failed! Check password or R3.2.3+ UART fallback.!C_RS!
     pause
     exit /b 1
 )
-echo [+] Root SSH unlocked and verified!
+echo !C_GR![+] Root SSH unlocked and verified!!C_RS!
 
 :START_BACKUP
 :: -------------------------------------------------------------
@@ -389,25 +401,25 @@ for /L %%W in (1,1,40) do (
 )
 
 echo.
-echo =====================================================================
+echo !C_GR!=====================================================================!C_RS!
 if defined OWRT_UP (
-    echo   [OK] OpenWrt RAM Boot is LIVE at http://192.168.1.1/
+    echo   !C_GR![OK] OpenWrt RAM Boot is LIVE at http://192.168.1.1/!C_RS!
 ) else (
-    echo   [!] Router is still booting - wait ~30 sec then open http://192.168.1.1/
+    echo   !C_YL![!] Router is still booting - wait ~30 sec then open http://192.168.1.1/!C_RS!
 )
-echo =====================================================================
-echo   FINAL MANUAL STEP (Permanent Flash):
-echo     1. Browser opening: http://192.168.1.1/cgi-bin/luci/admin/system/flash
-echo        (Username: root, blank password - just click Log in)
+echo !C_GR!=====================================================================!C_RS!
+echo   !C_WH!FINAL MANUAL STEP ^(Permanent Flash^):!C_RS!
+echo     1. Browser opening: !C_CY!http://192.168.1.1/cgi-bin/luci/admin/system/flash!C_RS!
+echo        ^(Username: root, blank password - just click Log in^)
 echo     2. Click "Flash image..." and pick:
 if defined SYSUP_BIN (
-    echo        !SYSUP_BIN!
+    echo        !C_YL!!SYSUP_BIN!!C_RS!
 ) else (
-    echo        openwrt-25.12.6-mediatek-filogic-jiorouter_ax6000-jidu6j01-squashfs-sysupgrade.bin
+    echo        !C_YL!openwrt-25.12.6-mediatek-filogic-jiorouter_ax6000-jidu6j01-squashfs-sysupgrade.bin!C_RS!
 )
 echo     3. Flash it! Wait for permanent boot, then run RadMon_Setup.bat from the main folder!
-echo   Router Backup saved at: !BAK_DIR!
-echo =====================================================================
+echo   Router Backup saved at: !C_CY!!BAK_DIR!!C_RS!
+echo !C_GR!=====================================================================!C_RS!
 if defined OWRT_UP (
     start "" "http://192.168.1.1/cgi-bin/luci/admin/system/flash"
 )
@@ -417,6 +429,19 @@ exit /b 0
 :: -------------------------------------------------------------
 :: Subroutines
 :: -------------------------------------------------------------
+:ENABLE_COLORS
+"!PY_CMD!" -B -c "import ctypes,sys; k=ctypes.windll.kernel32; h=k.GetStdHandle(-11); m=ctypes.c_uint32(); ok=k.GetConsoleMode(h,ctypes.byref(m)); sys.exit(0 if (ok and k.SetConsoleMode(h,m.value^|7)) else 1)" >nul 2>&1
+if errorlevel 1 goto :eof
+for /f %%E in ('echo prompt $E ^| cmd') do set "E=%%E"
+if not defined E goto :eof
+set "C_RS=%E%[0m"
+set "C_WH=%E%[97m"
+set "C_CY=%E%[96m"
+set "C_GR=%E%[92m"
+set "C_YL=%E%[93m"
+set "C_RD=%E%[91m"
+goto :eof
+
 :FIND_PYTHON
 for %%P in (python python3) do (
     if not defined PY_CMD (
